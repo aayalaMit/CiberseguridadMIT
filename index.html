@@ -178,6 +178,23 @@
   .gloss-item{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;}
   .gloss-term{font-family:'Syne',sans-serif;font-size:0.73rem;font-weight:700;color:var(--accent);margin-bottom:5px;}
   .gloss-def{font-size:0.66rem;color:#94a3b8;line-height:1.7;}
+  /* ── SCORECARD GLOBAL ── */
+  .scorecard{border-radius:14px;padding:28px 32px;margin-bottom:24px;position:relative;overflow:hidden;display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:center;}
+  .scorecard::before{content:'';position:absolute;top:-60px;right:-60px;width:280px;height:280px;background:radial-gradient(circle,rgba(255,255,255,0.06) 0%,transparent 70%);pointer-events:none;}
+  .sc-grade{font-family:'Syne',sans-serif;font-size:5rem;font-weight:800;line-height:1;width:100px;text-align:center;flex-shrink:0;}
+  .sc-center{}
+  .sc-title{font-family:'Syne',sans-serif;font-size:0.62rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;opacity:0.6;margin-bottom:6px;}
+  .sc-label{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:#fff;line-height:1.15;margin-bottom:10px;}
+  .sc-desc{font-size:0.71rem;color:rgba(255,255,255,0.7);line-height:1.7;max-width:560px;}
+  .sc-right{text-align:right;flex-shrink:0;}
+  .sc-pct{font-family:'Syne',sans-serif;font-size:3.2rem;font-weight:800;color:#fff;line-height:1;}
+  .sc-pct-label{font-size:0.62rem;color:rgba(255,255,255,0.55);letter-spacing:1.5px;text-transform:uppercase;margin-top:4px;}
+  .sc-tier{display:inline-block;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:5px;padding:3px 10px;font-size:0.6rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#fff;margin-top:8px;}
+  .sc-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+  .sc-pill{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:5px;padding:4px 11px;font-size:0.62rem;color:rgba(255,255,255,0.8);}
+  .sc-pill.urgent{background:rgba(239,68,68,0.25);border-color:rgba(239,68,68,0.4);color:#fca5a5;}
+  .sc-pill.ok{background:rgba(16,185,129,0.2);border-color:rgba(16,185,129,0.35);color:#6ee7b7;}
+
   footer{text-align:center;padding:22px;font-size:0.61rem;color:var(--muted);border-top:1px solid var(--border);margin-top:36px;letter-spacing:1px;}
 </style>
 </head>
@@ -216,6 +233,7 @@
 
   <!-- ═══ PÁGINA 1: DASHBOARD ═══ -->
   <div id="page-dash" class="page active">
+    <div id="scorecard"></div>
     <div class="kpi-row" id="kpiRow"></div>
     <div class="charts-row">
       <div class="chart-card">
@@ -579,7 +597,47 @@ function renderDashboard(rows) {
   const tQ  = PO.reduce((a,p)=>a+S[p].withQ,0);
   const gPct = tQ>0 ? Math.round((tSi/tQ)*100) : 0;
 
-  // ── KPI Cards ──
+  // ── CALIFICACIÓN GLOBAL ──
+  // Escala: F < 20 | D 20-39 | C 40-59 | B 60-79 | A 80-100
+  const GRADES = [
+    {min:80, grade:'A', label:'Madurez Alta',       color:'#0d1b3e', bg:'linear-gradient(135deg,#1e3a5f,#0d2137)',  tier:'Nivel 3–4 · Repetible / Adaptativo', desc:'La organización demuestra prácticas sólidas y consistentes de ciberseguridad. La mayoría de los controles están implementados. El foco debe estar en la mejora continua y la optimización.'},
+    {min:60, grade:'B', label:'Madurez Moderada',   color:'#0d1b3e', bg:'linear-gradient(135deg,#1a3a4a,#0d2535)',  tier:'Nivel 2–3 · Informado / Repetible',  desc:'Existen controles importantes pero quedan brechas relevantes. La organización conoce sus riesgos principales. Se recomienda priorizar los pilares con menor cumplimiento.'},
+    {min:40, grade:'C', label:'Madurez Básica',     color:'#1a1200', bg:'linear-gradient(135deg,#3d2e00,#1a1200)',  tier:'Nivel 2 · Informado del Riesgo',     desc:'La organización tiene conciencia del riesgo pero los controles son parciales o inconsistentes. Se requiere un plan de acción estructurado con responsables y plazos definidos.'},
+    {min:20, grade:'D', label:'Madurez Incipiente', color:'#1a0a00', bg:'linear-gradient(135deg,#5c2000,#1a0800)',  tier:'Nivel 1–2 · Parcial / Iniciando',    desc:'Los controles son reactivos y ad hoc. La organización enfrenta riesgos significativos sin mitigación adecuada. Se requiere acción inmediata en los pilares críticos.'},
+    {min:0,  grade:'F', label:'Riesgo Crítico',     color:'#1a0000', bg:'linear-gradient(135deg,#7f1d1d,#1a0000)',  tier:'Nivel 1 · Parcial',                  desc:'La organización no cuenta con controles básicos de ciberseguridad. La exposición al riesgo es muy alta. Se requiere intervención urgente y definición de un programa de seguridad desde cero.'},
+  ];
+  const G = GRADES.find(g => gPct >= g.min);
+
+  // Pilares con 0% cumplimiento (urgentes)
+  const urgent = PO.filter(p => S[p].withQ > 0 && S[p].si === 0);
+  // Pilares con 100% cumplimiento
+  const ok = PO.filter(p => S[p].withQ > 0 && S[p].si === S[p].withQ);
+  // Pilares parciales
+  const partial = PO.filter(p => S[p].withQ > 0 && S[p].si > 0 && S[p].si < S[p].withQ);
+
+  const gradeColors = {A:'#34d399', B:'#00d4ff', C:'#fbbf24', D:'#f97316', F:'#ef4444'};
+  const gradeColor = gradeColors[G.grade] || '#64748b';
+
+  document.getElementById('scorecard').innerHTML = `
+    <div class="scorecard" style="background:${G.bg};border:1px solid rgba(255,255,255,0.08);">
+      <div class="sc-grade" style="color:${gradeColor}">${G.grade}</div>
+      <div class="sc-center">
+        <div class="sc-title">Calificación Global · NIST CSF 2.0</div>
+        <div class="sc-label">${G.label}</div>
+        <div class="sc-desc">${G.desc}</div>
+        <div class="sc-pills">
+          ${urgent.map(p=>`<span class="sc-pill urgent">⚠ ${p.charAt(0)+p.slice(1).toLowerCase()} · 0%</span>`).join('')}
+          ${partial.map(p=>`<span class="sc-pill">◑ ${p.charAt(0)+p.slice(1).toLowerCase()} · ${Math.round((S[p].si/S[p].withQ)*100)}%</span>`).join('')}
+          ${ok.map(p=>`<span class="sc-pill ok">✓ ${p.charAt(0)+p.slice(1).toLowerCase()} · 100%</span>`).join('')}
+        </div>
+      </div>
+      <div class="sc-right">
+        <div class="sc-pct">${gPct}%</div>
+        <div class="sc-pct-label">${tSi} de ${tQ} controles</div>
+        <div class="sc-tier">${G.tier}</div>
+      </div>
+    </div>
+  `;
   const kr = document.getElementById('kpiRow');
   kr.innerHTML = `<div class="kpi-card" style="border-color:rgba(0,212,255,0.3)">
     <div class="kpi-label">Cumplimiento Global</div>
