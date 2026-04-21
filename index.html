@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIST CSF – Dashboard Inverfin</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0b0f1a;--surface:#111827;--surface2:#1a2236;--border:#1f2d45;--accent:#00d4ff;--accent2:#7c3aed;--accent3:#f59e0b;--green:#10b981;--red:#ef4444;--text:#e2e8f0;--muted:#64748b;--id:#818cf8;--protect:#34d399;--detect:#fbbf24;--respond:#f87171;--recover:#60a5fa;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;min-height:100vh;}
+  header{background:linear-gradient(135deg,#0d1b3e 0%,#0b0f1a 60%);border-bottom:1px solid var(--border);padding:22px 40px 0;position:relative;overflow:hidden;}
+  header::before{content:'';position:absolute;top:-60px;right:-60px;width:300px;height:300px;background:radial-gradient(circle,rgba(0,212,255,0.07) 0%,transparent 70%);pointer-events:none;}
+  .header-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;padding-bottom:16px;}
+  .logo-block h1{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;letter-spacing:-0.5px;color:#fff;}
+  .logo-block h1 span{color:var(--accent);}
+  .logo-block p{font-size:0.65rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:3px;}
+  .header-badge{background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);border-radius:6px;padding:6px 14px;font-size:0.65rem;color:var(--green);letter-spacing:1px;}
+  .nav-tabs{display:flex;gap:0;}
+  .nav-tab{padding:10px 24px;font-family:'Syne',sans-serif;font-size:0.78rem;font-weight:700;letter-spacing:0.5px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:color 0.2s,border-color 0.2s;user-select:none;white-space:nowrap;}
+  .nav-tab:hover{color:var(--text);}
+  .nav-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+  main{padding:32px 40px;max-width:1400px;margin:0 auto;}
+  .page{display:none;} .page.active{display:block;}
+
+  /* KPI */
+  .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-bottom:28px;}
+  .kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 20px;position:relative;overflow:hidden;}
+  .kpi-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;}
+  .kpi-card.id::after{background:var(--id);}.kpi-card.prot::after{background:var(--protect);}
+  .kpi-card.det::after{background:var(--detect);}.kpi-card.resp::after{background:var(--respond);}
+  .kpi-card.rec::after{background:var(--recover);}
+  .kpi-label{font-size:0.6rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+  .kpi-value{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;line-height:1;}
+  .kpi-card.id .kpi-value{color:var(--id);}.kpi-card.prot .kpi-value{color:var(--protect);}
+  .kpi-card.det .kpi-value{color:var(--detect);}.kpi-card.resp .kpi-value{color:var(--respond);}
+  .kpi-card.rec .kpi-value{color:var(--recover);}
+  .kpi-sub{font-size:0.63rem;color:var(--muted);margin-top:4px;}
+
+  /* CHARTS */
+  .charts-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:28px;}
+  @media(max-width:1000px){.charts-row{grid-template-columns:1fr 1fr;}}
+  @media(max-width:640px){.charts-row{grid-template-columns:1fr;}}
+  .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;}
+  .chart-title{font-family:'Syne',sans-serif;font-size:0.78rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;}
+  .chart-title em{font-style:normal;color:var(--accent);font-size:0.62rem;}
+  .chart-wrap{position:relative;height:220px;}
+
+  /* PROGRESS */
+  .progress-section{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:24px;margin-bottom:28px;}
+  .section-title{font-family:'Syne',sans-serif;font-size:0.82rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+  .section-title .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+  .pillar-progress{margin-bottom:18px;}.pillar-progress:last-child{margin-bottom:0;}
+  .pp-header{display:flex;justify-content:space-between;margin-bottom:7px;}
+  .pp-name{font-family:'Syne',sans-serif;font-size:0.75rem;font-weight:700;}
+  .pp-pct{font-size:0.68rem;color:var(--muted);}
+  .pp-bar{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;}
+  .pp-fill{height:100%;border-radius:4px;}
+
+  /* TABLE */
+  .table-section{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:28px;overflow-x:auto;}
+  table.data-table{width:100%;border-collapse:collapse;font-size:0.7rem;}
+  table.data-table th{background:var(--surface2);padding:10px 14px;text-align:left;font-family:'Syne',sans-serif;font-size:0.62rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap;}
+  table.data-table td{padding:10px 14px;border-bottom:1px solid rgba(31,45,69,0.5);vertical-align:top;max-width:280px;word-break:break-word;}
+  table.data-table tr:hover td{background:rgba(0,212,255,0.03);}
+  .badge{display:inline-block;padding:2px 9px;border-radius:4px;font-size:0.58rem;font-weight:600;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;}
+  .badge-id{background:rgba(129,140,248,0.15);color:var(--id);border:1px solid rgba(129,140,248,0.3);}
+  .badge-prot{background:rgba(52,211,153,0.12);color:var(--protect);border:1px solid rgba(52,211,153,0.3);}
+  .badge-det{background:rgba(251,191,36,0.12);color:var(--detect);border:1px solid rgba(251,191,36,0.3);}
+  .badge-resp{background:rgba(248,113,113,0.12);color:var(--respond);border:1px solid rgba(248,113,113,0.3);}
+  .badge-rec{background:rgba(96,165,250,0.12);color:var(--recover);border:1px solid rgba(96,165,250,0.3);}
+  .resp-si{color:var(--green);font-weight:600;}.resp-no{color:var(--red);font-weight:600;}.resp-na{color:var(--muted);}
+
+  /* ═══ PÁGINA 2 CSF ═══ */
+  .csf-hero{background:linear-gradient(135deg,#0d1b3e 0%,#111827 100%);border:1px solid var(--border);border-radius:14px;padding:44px 48px 38px;margin-bottom:32px;position:relative;overflow:hidden;}
+  .csf-hero::before{content:'';position:absolute;top:-80px;right:-80px;width:400px;height:400px;background:radial-gradient(circle,rgba(0,212,255,0.05) 0%,transparent 70%);pointer-events:none;}
+  .csf-hero-tag{display:inline-block;background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.25);border-radius:4px;padding:3px 12px;font-size:0.62rem;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:16px;}
+  .csf-hero h2{font-family:'Syne',sans-serif;font-size:1.9rem;font-weight:800;color:#fff;line-height:1.2;margin-bottom:16px;max-width:680px;}
+  .csf-hero h2 span{color:var(--accent);}
+  .csf-hero p{font-size:0.77rem;color:#94a3b8;line-height:1.85;max-width:720px;}
+  .csf-hero-badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px;}
+  .csf-hero-badge{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:6px 14px;font-size:0.66rem;color:var(--text);}
+  .csf-section-title{font-family:'Syne',sans-serif;font-size:0.82rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+  .csf-section-title::before{content:'';display:block;width:3px;height:16px;background:var(--accent);border-radius:2px;flex-shrink:0;}
+  .pillars-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-bottom:0;border-radius:12px 12px 0 0;overflow:hidden;border:1px solid var(--border);}
+  @media(max-width:900px){.pillars-grid{grid-template-columns:repeat(3,1fr);}}
+  @media(max-width:580px){.pillars-grid{grid-template-columns:1fr 1fr;}}
+  .pillar-card-csf{padding:26px 18px 22px;cursor:pointer;transition:background 0.18s;border-right:1px solid var(--border);position:relative;background:var(--surface);}
+  .pillar-card-csf:last-child{border-right:none;}
+  .pillar-card-csf:hover{background:var(--surface2);}
+  .pillar-card-csf.active{background:var(--surface2);}
+  .pillar-card-csf.active::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;}
+  .pc-id.active::after{background:var(--id);}.pc-prot.active::after{background:var(--protect);}
+  .pc-det.active::after{background:var(--detect);}.pc-resp.active::after{background:var(--respond);}
+  .pc-rec.active::after{background:var(--recover);}
+  .pillar-num{font-family:'Syne',sans-serif;font-size:0.58rem;font-weight:700;letter-spacing:2px;margin-bottom:12px;opacity:0.4;}
+  .pillar-icon{font-size:1.5rem;margin-bottom:10px;display:block;}
+  .pillar-name-csf{font-family:'Syne',sans-serif;font-size:0.78rem;font-weight:800;letter-spacing:0.5px;margin-bottom:6px;}
+  .pc-id .pillar-name-csf{color:var(--id);}.pc-prot .pillar-name-csf{color:var(--protect);}
+  .pc-det .pillar-name-csf{color:var(--detect);}.pc-resp .pillar-name-csf{color:var(--respond);}
+  .pc-rec .pillar-name-csf{color:var(--recover);}
+  .pillar-tagline{font-size:0.61rem;color:var(--muted);line-height:1.55;}
+  .pillar-detail{display:none;background:var(--surface);border:1px solid var(--border);border-radius:0 0 12px 12px;border-top:none;padding:30px;margin-bottom:32px;animation:fadeIn 0.22s ease;}
+  .pillar-detail.visible{display:block;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:none;}}
+  .pd-header{display:flex;align-items:flex-start;gap:18px;margin-bottom:26px;padding-bottom:22px;border-bottom:1px solid var(--border);}
+  .pd-icon{font-size:2.6rem;flex-shrink:0;}
+  .pd-name{font-family:'Syne',sans-serif;font-size:1.35rem;font-weight:800;margin-bottom:8px;}
+  .pd-desc{font-size:0.74rem;color:#94a3b8;line-height:1.85;max-width:700px;}
+  .pd-cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+  @media(max-width:900px){.pd-cols{grid-template-columns:1fr 1fr;}}
+  @media(max-width:580px){.pd-cols{grid-template-columns:1fr;}}
+  .pd-col-title{font-size:0.58rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;font-weight:600;}
+  .pd-item{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:13px 15px;margin-bottom:9px;font-size:0.69rem;line-height:1.65;color:var(--text);}
+  .pd-item:last-child{margin-bottom:0;}
+  .pd-item-label{font-size:0.58rem;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;font-weight:600;opacity:0.7;}
+  .csf-cycle{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:30px;margin-bottom:32px;overflow-x:auto;}
+  .cycle-flow{display:flex;align-items:center;gap:0;min-width:580px;}
+  .cycle-step{flex:1;text-align:center;padding:18px 10px;position:relative;}
+  .cycle-step::after{content:'→';position:absolute;right:-8px;top:50%;transform:translateY(-50%);color:var(--border);font-size:1rem;z-index:1;}
+  .cycle-step:last-child::after{display:none;}
+  .cycle-dot{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;margin:0 auto 10px;border:2px solid;}
+  .cycle-step:nth-child(1) .cycle-dot{background:rgba(129,140,248,0.1);border-color:var(--id);}
+  .cycle-step:nth-child(2) .cycle-dot{background:rgba(52,211,153,0.1);border-color:var(--protect);}
+  .cycle-step:nth-child(3) .cycle-dot{background:rgba(251,191,36,0.1);border-color:var(--detect);}
+  .cycle-step:nth-child(4) .cycle-dot{background:rgba(248,113,113,0.1);border-color:var(--respond);}
+  .cycle-step:nth-child(5) .cycle-dot{background:rgba(96,165,250,0.1);border-color:var(--recover);}
+  .cycle-label{font-family:'Syne',sans-serif;font-size:0.7rem;font-weight:700;margin-bottom:5px;}
+  .cycle-step:nth-child(1) .cycle-label{color:var(--id);}
+  .cycle-step:nth-child(2) .cycle-label{color:var(--protect);}
+  .cycle-step:nth-child(3) .cycle-label{color:var(--detect);}
+  .cycle-step:nth-child(4) .cycle-label{color:var(--respond);}
+  .cycle-step:nth-child(5) .cycle-label{color:var(--recover);}
+  .cycle-sub{font-size:0.59rem;color:var(--muted);line-height:1.5;}
+  .tiers-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:32px;}
+  @media(max-width:700px){.tiers-grid{grid-template-columns:1fr 1fr;}}
+  .tier-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;position:relative;overflow:hidden;}
+  .tier-num{font-family:'Syne',sans-serif;font-size:2.5rem;font-weight:800;opacity:0.07;position:absolute;top:8px;right:12px;line-height:1;}
+  .tier-level{font-size:0.57rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+  .tier-name{font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;margin-bottom:10px;}
+  .tier-card:nth-child(1) .tier-name{color:var(--red);}
+  .tier-card:nth-child(2) .tier-name{color:var(--detect);}
+  .tier-card:nth-child(3) .tier-name{color:var(--protect);}
+  .tier-card:nth-child(4) .tier-name{color:var(--green);}
+  .tier-desc{font-size:0.68rem;color:var(--muted);line-height:1.65;}
+  .csf-why-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:32px;}
+  @media(max-width:700px){.csf-why-grid{grid-template-columns:1fr;}}
+  .why-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:26px;}
+  .why-card h4{font-family:'Syne',sans-serif;font-size:0.82rem;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+  .why-card ul{list-style:none;}
+  .why-card ul li{font-size:0.7rem;color:#94a3b8;padding:8px 0;border-bottom:1px solid rgba(31,45,69,0.5);line-height:1.65;display:flex;gap:10px;}
+  .why-card ul li:last-child{border-bottom:none;}
+  .why-card ul li::before{content:'→';color:var(--accent);font-size:0.63rem;margin-top:3px;flex-shrink:0;}
+  .glossary-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:32px;}
+  @media(max-width:600px){.glossary-grid{grid-template-columns:1fr;}}
+  .gloss-item{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;}
+  .gloss-term{font-family:'Syne',sans-serif;font-size:0.75rem;font-weight:700;color:var(--accent);margin-bottom:6px;}
+  .gloss-def{font-size:0.68rem;color:#94a3b8;line-height:1.7;}
+  footer{text-align:center;padding:24px;font-size:0.63rem;color:var(--muted);border-top:1px solid var(--border);margin-top:40px;letter-spacing:1px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="logo-block">
+      <h1>NIST CSF <span>·</span> Inverfin</h1>
+      <p>Marco de Ciberseguridad — Dashboard de Cumplimiento</p>
+    </div>
+    <div class="header-badge">✓ Datos cargados · Encuesta Inverfin 2024</div>
+  </div>
+  <nav class="nav-tabs">
+    <div class="nav-tab active" onclick="showPage('page-dash')">📊 Dashboard</div>
+    <div class="nav-tab" onclick="showPage('page-csf')">📖 ¿Qué es el NIST CSF?</div>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ═══ PÁGINA 1: DASHBOARD ═══ -->
+  <div id="page-dash" class="page active">
+    <div class="kpi-row" id="kpiRow"></div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Cumplimiento por Pilar <em>% Sí</em></div>
+        <div class="chart-wrap"><canvas id="chartPillar"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Distribución Respuestas</div>
+        <div class="chart-wrap"><canvas id="chartDonut"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Sí vs No por Pilar</div>
+        <div class="chart-wrap"><canvas id="chartBar"></canvas></div>
+      </div>
+    </div>
+    <div class="progress-section">
+      <div class="section-title"><div class="dot"></div>Madurez por Pilar NIST CSF</div>
+      <div id="progressBars"></div>
+    </div>
+    <div class="table-section">
+      <div class="section-title"><div class="dot" style="background:var(--accent3)"></div>Encuesta de Cumplimiento — Inverfin 2024</div>
+      <div id="tableWrap"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PÁGINA 2: NIST CSF ═══ -->
+  <div id="page-csf" class="page">
+    <div class="csf-hero">
+      <div class="csf-hero-tag">Marco de Referencia · CSF 2.0</div>
+      <h2>El Marco de Ciberseguridad <span>NIST CSF</span> explicado de forma práctica</h2>
+      <p>El NIST Cybersecurity Framework (CSF) es una guía desarrollada por el Instituto Nacional de Estándares y Tecnología de EE.UU. que ayuda a las organizaciones a <strong style="color:#e2e8f0">gestionar, comunicar y reducir su riesgo de ciberseguridad</strong>. No es una lista de verificación rígida — es un lenguaje común para entender dónde estás y hacia dónde quieres ir.</p>
+      <div class="csf-hero-badges">
+        <div class="csf-hero-badge">🇺🇸 Desarrollado por NIST (EE.UU.)</div>
+        <div class="csf-hero-badge">📋 Versión CSF 2.0 — 2024</div>
+        <div class="csf-hero-badge">🌍 Adoptado globalmente</div>
+        <div class="csf-hero-badge">🏦 Aplicable al sector financiero</div>
+        <div class="csf-hero-badge">⚖️ Alineado con ISO 27001 y COBIT</div>
+        <div class="csf-hero-badge">🤖 Incluye guía para riesgos de IA</div>
+      </div>
+    </div>
+
+    <div class="csf-section-title" style="margin-bottom:14px;">Los 5 Pilares del NIST CSF</div>
+    <p style="font-size:0.71rem;color:var(--muted);margin-bottom:20px;line-height:1.75;">Haz clic en cada pilar para ver su descripción detallada, errores comunes y preguntas clave para Inverfin.</p>
+
+    <div class="pillars-grid">
+      <div class="pillar-card-csf pc-id" onclick="showPillar('id')">
+        <div class="pillar-num">01</div><span class="pillar-icon">🔍</span>
+        <div class="pillar-name-csf">Identificar</div>
+        <div class="pillar-tagline">Conoce tus activos, riesgos y contexto organizacional</div>
+      </div>
+      <div class="pillar-card-csf pc-prot" onclick="showPillar('prot')">
+        <div class="pillar-num">02</div><span class="pillar-icon">🛡️</span>
+        <div class="pillar-name-csf">Proteger</div>
+        <div class="pillar-tagline">Implementa controles para limitar el impacto de un ataque</div>
+      </div>
+      <div class="pillar-card-csf pc-det" onclick="showPillar('det')">
+        <div class="pillar-num">03</div><span class="pillar-icon">📡</span>
+        <div class="pillar-name-csf">Detectar</div>
+        <div class="pillar-tagline">Identifica eventos de ciberseguridad cuando ocurren</div>
+      </div>
+      <div class="pillar-card-csf pc-resp" onclick="showPillar('resp')">
+        <div class="pillar-num">04</div><span class="pillar-icon">⚡</span>
+        <div class="pillar-name-csf">Responder</div>
+        <div class="pillar-tagline">Actúa ante un incidente de forma rápida y coordinada</div>
+      </div>
+      <div class="pillar-card-csf pc-rec" onclick="showPillar('rec')">
+        <div class="pillar-num">05</div><span class="pillar-icon">🔄</span>
+        <div class="pillar-name-csf">Recuperar</div>
+        <div class="pillar-tagline">Restaura capacidades y aprende del incidente</div>
+      </div>
+    </div>
+    <div id="pillar-detail" class="pillar-detail"></div>
+
+    <div class="csf-section-title" style="margin-bottom:14px;">El CSF como proceso continuo</div>
+    <div class="csf-cycle">
+      <p style="font-size:0.7rem;color:var(--muted);margin-bottom:22px;line-height:1.75;">Los pilares no son etapas secuenciales. Son capacidades simultáneas que se retroalimentan. Lo aprendido en Recuperar mejora el Identificar del siguiente ciclo.</p>
+      <div class="cycle-flow">
+        <div class="cycle-step"><div class="cycle-dot">🔍</div><div class="cycle-label">Identificar</div><div class="cycle-sub">Inventario, riesgos, gobernanza</div></div>
+        <div class="cycle-step"><div class="cycle-dot">🛡️</div><div class="cycle-label">Proteger</div><div class="cycle-sub">Accesos, capacitación, controles</div></div>
+        <div class="cycle-step"><div class="cycle-dot">📡</div><div class="cycle-label">Detectar</div><div class="cycle-sub">Monitoreo, alertas, anomalías</div></div>
+        <div class="cycle-step"><div class="cycle-dot">⚡</div><div class="cycle-label">Responder</div><div class="cycle-sub">Plan, comunicación, contención</div></div>
+        <div class="cycle-step"><div class="cycle-dot">🔄</div><div class="cycle-label">Recuperar</div><div class="cycle-sub">Restaurar, aprender, mejorar</div></div>
+      </div>
+      <p style="font-size:0.63rem;color:var(--muted);margin-top:18px;text-align:center;font-style:italic;">↺ El ciclo es continuo — las lecciones de Recuperar alimentan el siguiente ciclo de Identificar</p>
+    </div>
+
+    <div class="csf-section-title" style="margin-bottom:14px;">Niveles de Madurez</div>
+    <p style="font-size:0.7rem;color:var(--muted);margin-bottom:20px;line-height:1.75;">El objetivo no es obligatoriamente llegar al Nivel 4 — es elegir el nivel adecuado según el riesgo real y los recursos disponibles.</p>
+    <div class="tiers-grid">
+      <div class="tier-card"><div class="tier-num">1</div><div class="tier-level">Nivel 1</div><div class="tier-name">Parcial</div><div class="tier-desc">Prácticas reactivas y ad hoc. Sin proceso formalizado. La organización no conoce su exposición real al riesgo.</div></div>
+      <div class="tier-card"><div class="tier-num">2</div><div class="tier-level">Nivel 2</div><div class="tier-name">Informado del Riesgo</div><div class="tier-desc">Existen algunas políticas pero no están integradas. Las prácticas varían según el área o la persona responsable.</div></div>
+      <div class="tier-card"><div class="tier-num">3</div><div class="tier-level">Nivel 3</div><div class="tier-name">Repetible</div><div class="tier-desc">Prácticas formalizadas y aplicadas consistentemente. La gestión del riesgo es parte estructural del proceso.</div></div>
+      <div class="tier-card"><div class="tier-num">4</div><div class="tier-level">Nivel 4</div><div class="tier-name">Adaptativo</div><div class="tier-desc">Mejora continua con base en lecciones aprendidas, inteligencia de amenazas y cambios en el entorno digital.</div></div>
+    </div>
+
+    <div class="csf-section-title" style="margin-bottom:14px;">¿Para qué le sirve a Inverfin?</div>
+    <div class="csf-why-grid">
+      <div class="why-card">
+        <h4><span style="font-size:1rem">✅</span> Lo que el CSF permite hacer</h4>
+        <ul>
+          <li>Diagnóstico claro de la postura de seguridad actual</li>
+          <li>Comunicar el riesgo a la alta dirección en lenguaje de negocio</li>
+          <li>Priorizar inversiones de seguridad según impacto real</li>
+          <li>Cumplir requerimientos regulatorios del sector financiero</li>
+          <li>Evaluar riesgos antes de adoptar IA o automatización</li>
+          <li>Crear un plan de mejora continua con metas medibles</li>
+        </ul>
+      </div>
+      <div class="why-card">
+        <h4><span style="font-size:1rem">⚠️</span> Errores que el CSF ayuda a evitar</h4>
+        <ul>
+          <li>Tratar la ciberseguridad como un tema exclusivo de TI</li>
+          <li>Reaccionar solo cuando ocurre un incidente sin preparación</li>
+          <li>Otorgar accesos excesivos sin revisarlos periódicamente</li>
+          <li>No tener un plan documentado de respuesta a incidentes</li>
+          <li>Ignorar el factor humano como principal superficie de ataque</li>
+          <li>Adoptar herramientas de IA sin evaluar su riesgo ni gobernanza</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="csf-section-title" style="margin-bottom:14px;">Glosario Rápido</div>
+    <div class="glossary-grid">
+      <div class="gloss-item"><div class="gloss-term">Activo de información</div><div class="gloss-def">Todo sistema, dato, herramienta o persona que tenga valor para la organización y deba protegerse. Incluye agentes de IA y automatizaciones.</div></div>
+      <div class="gloss-item"><div class="gloss-term">Superficie de ataque</div><div class="gloss-def">Conjunto de puntos de entrada que un atacante podría explotar: correos, APIs, accesos remotos, integraciones con terceros o el propio personal.</div></div>
+      <div class="gloss-item"><div class="gloss-term">Apetito de riesgo</div><div class="gloss-def">Nivel de riesgo que la organización acepta deliberadamente. Debe ser documentado — aceptar riesgos implícitamente es una omisión, no una decisión.</div></div>
+      <div class="gloss-item"><div class="gloss-term">Spear phishing</div><div class="gloss-def">Ataque de suplantación dirigido que usa información contextual real. Mucho más efectivo que el phishing genérico por su alta verosimilitud.</div></div>
+      <div class="gloss-item"><div class="gloss-term">RAT (Remote Access Trojan)</div><div class="gloss-def">Software malicioso que otorga control remoto silencioso. Permite al atacante moverse lateralmente usando credenciales legítimas sin levantar alertas.</div></div>
+      <div class="gloss-item"><div class="gloss-term">Kill switch</div><div class="gloss-def">Mecanismo para detener completamente un sistema automático o agente de IA ante comportamiento anómalo. Debe existir antes de desplegar cualquier automatización.</div></div>
+      <div class="gloss-item"><div class="gloss-term">Movimiento lateral</div><div class="gloss-def">Técnica para desplazarse dentro de la red corporativa tras comprometer un primer punto de entrada, usando accesos y privilegios internos legítimos.</div></div>
+      <div class="gloss-item"><div class="gloss-term">Perfil CSF</div><div class="gloss-def">Descripción del estado actual y el estado objetivo de ciberseguridad, basada en las necesidades de negocio, tolerancia al riesgo y recursos disponibles.</div></div>
+    </div>
+  </div>
+
+</main>
+
+<footer>NIST CSF Dashboard · Inverfin · Encuesta 2024 · CSF 2.0</footer>
+
+<script>
+// ═══ DATOS INCRUSTADOS (del Excel Inverfin) ═══
+const DATA = [{"pilar":"IDENTIFICAR","componente":"Gestión de activos","definicion":"Conocer y gestionar los sistemas, datos, dispositivos y herramientas existentes.","accionInverfin":"Solicitar inventario de herramientas digitales, incluyendo IA, y sus accesos a datos.","pregunta":"¿Sabemos a qué sistemas, datos y herramientas puede acceder el agente?","respuesta":"No","comentarios":"No está documentado"},{"pilar":"IDENTIFICAR","componente":"Entorno empresarial","definicion":"Comprender la misión, procesos críticos y dependencias del negocio.","accionInverfin":"Mapear procesos críticos y accesos indirectos en el negocio.","pregunta":"¿Hemos pensado en cómo encaja este agente en el entorno de nuestra empresa?","respuesta":"No","comentarios":""},{"pilar":"IDENTIFICAR","componente":"Gobernanza","definicion":"Definir políticas, roles y responsabilidades sobre riesgos.","accionInverfin":"Definir gobierno de IA y automatización con responsabilidades claras.","pregunta":"","respuesta":"","comentarios":""},{"pilar":"IDENTIFICAR","componente":"Evaluación de riesgos","definicion":"Identificar amenazas y priorizar impactos.","accionInverfin":"Revisar matriz de riesgos incorporando IA y errores humanos.","pregunta":"¿Hemos considerado los riesgos de darle a este agente acceso a tareas sensibles?","respuesta":"No","comentarios":""},{"pilar":"IDENTIFICAR","componente":"Estrategia de gestión de riesgos","definicion":"Definir apetito y tratamiento del riesgo.","accionInverfin":"Definir apetito de riesgo explícito para IA.","pregunta":"","respuesta":"","comentarios":""},{"pilar":"PROTEGER","componente":"Control de acceso","definicion":"Limitar quién accede a sistemas y datos críticos.","accionInverfin":"Revisar accesos por rol para personas y sistemas automáticos.","pregunta":"¿Podemos controlar con quién habla el agente y qué puede ver o hacer?","respuesta":"No","comentarios":""},{"pilar":"PROTEGER","componente":"Concienciación y capacitación","definicion":"Preparar a las personas contra riesgos de seguridad.","accionInverfin":"Capacitar con casos reales y escenarios con IA.","pregunta":"¿Han sido capacitados nuestros empleados sobre lo que el agente puede y no puede hacer?","respuesta":"No","comentarios":""},{"pilar":"PROTEGER","componente":"Seguridad de los datos","definicion":"Proteger confidencialidad, integridad y disponibilidad de datos.","accionInverfin":"Clasificar datos y revisar accesos de IA.","pregunta":"¿Está protegido el acceso a datos sensibles para evitar que el agente los filtre?","respuesta":"Si","comentarios":""},{"pilar":"PROTEGER","componente":"Procesos de protección de la información","definicion":"Definir políticas y procedimientos formales.","accionInverfin":"Formalizar procesos críticos con validación humana.","pregunta":"","respuesta":"","comentarios":""},{"pilar":"PROTEGER","componente":"Tecnología de protección","definicion":"Controles técnicos para prevenir incidentes.","accionInverfin":"Validar EDR y monitoreo avanzado.","pregunta":"","respuesta":"","comentarios":""},{"pilar":"DETECTAR","componente":"Anomalías y eventos","definicion":"Detectar comportamientos inusuales.","accionInverfin":"Definir eventos anómalos también para IA.","pregunta":"¿Tenemos alguna forma de detectar si el agente está haciendo algo inusual o incorrecto?","respuesta":"No","comentarios":""},{"pilar":"DETECTAR","componente":"Monitoreo continuo","definicion":"Supervisar sistemas y redes constantemente.","accionInverfin":"Asegurar monitoreo continuo también de sistemas automáticos.","pregunta":"¿Hay alguien que supervise su comportamiento regularmente?","respuesta":"No","comentarios":""},{"pilar":"DETECTAR","componente":"Procesos de detección","definicion":"Definir cómo actuar ante alertas.","accionInverfin":"Definir playbooks claros para alertas.","pregunta":"","respuesta":"","comentarios":""},{"pilar":"DETECTAR","componente":"Detección de amenazas","definicion":"Identificar patrones de ataque.","accionInverfin":"Actualizar inteligencia de amenazas.","pregunta":"","respuesta":"","comentarios":""},{"pilar":"RESPONDER","componente":"Planificación de respuesta","definicion":"Preparar planes de respuesta a incidentes.","accionInverfin":"Incluir IA en planes de respuesta.","pregunta":"Si algo sale mal, ¿tenemos un plan para solucionarlo rápidamente?","respuesta":"No","comentarios":""},{"pilar":"RESPONDER","componente":"Comunicaciones","definicion":"Coordinar comunicación interna y externa.","accionInverfin":"Definir responsables de comunicación.","pregunta":"¿Sabemos a quién notificar y cómo comunicar el problema?","respuesta":"Si","comentarios":""},{"pilar":"RESPONDER","componente":"Análisis","definicion":"Investigar causa e impacto.","accionInverfin":"Asegurar capacidad de auditoría de sistemas.","pregunta":"","respuesta":"","comentarios":""},{"pilar":"RESPONDER","componente":"Mitigación","definicion":"Contener el incidente.","accionInverfin":"Definir kill switch para automatizaciones.","pregunta":"","respuesta":"","comentarios":""},{"pilar":"RESPONDER","componente":"Mejoras","definicion":"Incorporar lecciones aprendidas.","accionInverfin":"Incorporar aprendizajes a control de IA.","pregunta":"","respuesta":"","comentarios":""},{"pilar":"RECUPERAR","componente":"Planificación de recuperación","definicion":"Restaurar operaciones y servicios.","accionInverfin":"Incluir IA en planes de continuidad.","pregunta":"¿Podríamos recuperar datos o reparar servicios si el agente causara un problema?","respuesta":"No","comentarios":""},{"pilar":"RECUPERAR","componente":"Mejoras","definicion":"Fortalecer resiliencia tras el incidente.","accionInverfin":"Rediseñar flujos con IA.","pregunta":"¿Tenemos algún plan para mejorar el agente después de un incidente?","respuesta":"No","comentarios":""},{"pilar":"RECUPERAR","componente":"Comunicaciones","definicion":"Mantener transparencia post-incidente.","accionInverfin":"Comunicar claramente a clientes y reguladores.","pregunta":"","respuesta":"","comentarios":""}];
+
+// ═══ NAVEGACIÓN ═══
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach((t,i)=>t.classList.toggle('active',i===(id==='page-dash'?0:1)));
+}
+
+// ═══ PILARES EXPLICACIÓN ═══
+const PILLAR_DATA = {
+  id:{color:'var(--id)',name:'Identificar',icon:'🔍',desc:'La base de todo. Antes de poder protegerse, una organización necesita saber <strong style="color:#e2e8f0">qué tiene, qué vale y qué riesgo enfrenta</strong>. Sin este pilar, el resto del marco opera a ciegas.',cols:[{title:'Componentes clave',items:[{label:'Gestión de activos',text:'Inventariar sistemas, datos, dispositivos y herramientas. Incluye agentes de IA y automatizaciones como activos críticos.'},{label:'Entorno empresarial',text:'Comprender la misión y procesos críticos. Identificar qué áreas "no críticas" tienen acceso a procesos sensibles.'},{label:'Gobernanza',text:'Definir políticas, roles y responsabilidades claras. Cada activo debe tener un propietario identificado.'},{label:'Evaluación de riesgos',text:'Identificar amenazas y calcular su impacto potencial de forma periódica, no solo al inicio.'},{label:'Estrategia de riesgos',text:'Definir el apetito de riesgo explícitamente. Si no está documentado, cualquier riesgo se acepta por omisión.'}]},{title:'Errores frecuentes',items:[{label:'Activos invisibles',text:'No catalogar herramientas cotidianas como Excel con macros, integraciones de terceros o agentes de IA.'},{label:'Áreas subestimadas',text:'RRHH, por ejemplo, puede parecer no crítica pero tener acceso indirecto a procesos financieros sensibles.'},{label:'Sin dueño',text:'Ningún activo o proceso tiene un responsable claro. El riesgo queda huérfano y nunca se gestiona.'}]},{title:'Preguntas Inverfin',items:[{label:'Inventario IA',text:'¿Tenemos documentados todos los sistemas, accesos y herramientas, incluyendo los agentes de IA?'},{label:'Propietarios',text:'¿Cada activo crítico tiene un propietario responsable de su seguridad y accesos?'},{label:'Riesgo financiero',text:'¿Hemos mapeado qué áreas tienen acceso indirecto a procesos o datos financieros?'}]}]},
+  prot:{color:'var(--protect)',name:'Proteger',icon:'🛡️',desc:'Implementar las salvaguardas necesarias para <strong style="color:#e2e8f0">limitar o contener el impacto de un incidente</strong>. Proteger significa que solo las personas y procesos correctos tengan acceso, y que existan barreras que frenen la propagación del daño.',cols:[{title:'Componentes clave',items:[{label:'Control de acceso',text:'Principio de mínimo privilegio: cada usuario y sistema solo accede a lo estrictamente necesario para su función.'},{label:'Concienciación',text:'Capacitar para reconocer amenazas reales y contextuales — no solo phishing genérico, sino ataques que parecen legítimos.'},{label:'Seguridad de datos',text:'Clasificar la información según su sensibilidad y proteger su confidencialidad, integridad y disponibilidad.'},{label:'Procesos formales',text:'Formalizar validaciones deliberadas en procesos críticos. Ejemplo: doble aprobación en transferencias urgentes.'},{label:'Tecnología',text:'EDR, antivirus de comportamiento, cifrado, segmentación de red, restricciones de macros y scripts.'}]},{title:'La paradoja de la confianza',items:[{label:'Confianza individual',text:'Delegar la seguridad en el "buen criterio" de cada persona es el error más frecuente. Las personas razonables cometen errores razonables.'},{label:'Fricción deliberada',text:'Los controles que "molestan un poco" son exactamente los que detienen un ataque. Comodidad excesiva = riesgo.'},{label:'IA y amplificación',text:'Un agente de IA con accesos amplios puede escalar el daño exponencialmente. Los controles aplican también a sistemas automáticos.'}]},{title:'Preguntas Inverfin',items:[{label:'Mínimo privilegio',text:'¿Revisamos periódicamente qué pueden ver y hacer cada usuario, rol y sistema automático?'},{label:'Validación doble',text:'¿Existe aprobación de dos personas en transferencias urgentes o cambios críticos?'},{label:'Política macros',text:'¿Tenemos política explícita sobre el uso de macros, scripts y automatizaciones en equipos corporativos?'}]}]},
+  det:{color:'var(--detect)',name:'Detectar',icon:'📡',desc:'Implementar la capacidad de <strong style="color:#e2e8f0">identificar eventos de ciberseguridad de forma oportuna</strong>. La detección tardía no es mejor que no detectar — el daño crece exponencialmente con el tiempo. La pregunta no es "¿seremos atacados?" sino "¿cuánto tardamos en saberlo?"',cols:[{title:'Componentes clave',items:[{label:'Anomalías y eventos',text:'Definir comportamiento "normal" para identificar desviaciones: horarios, volúmenes, IPs de acceso, flujos de datos inusuales.'},{label:'Monitoreo continuo',text:'Supervisar sistemas, redes y usuarios las 24 horas. Un ataque que opera durante días sin detección es una falla crítica.'},{label:'Procesos de detección',text:'Definir quién actúa, cómo y en qué tiempo ante cada tipo de alerta. Las alertas ignoradas son peores que no tenerlas.'},{label:'Inteligencia de amenazas',text:'Conocer los patrones de ataque actuales. Los atacantes evolucionan continuamente y adaptan sus técnicas.'}]},{title:'El problema de la visibilidad',items:[{label:'Ruido vs. señal',text:'Demasiadas alertas sin priorización provocan fatiga — y los incidentes reales se pierden entre el ruido.'},{label:'Credenciales legítimas',text:'Un atacante con credenciales válidas es casi invisible para controles tradicionales. Requiere detección por comportamiento.'},{label:'IA y volumen',text:'Los agentes de IA generan grandes volúmenes de actividad. Hay que definir qué es "normal" para ellos también.'}]},{title:'Preguntas Inverfin',items:[{label:'Monitoreo IA',text:'¿Existe alguien que supervise regularmente el comportamiento de los agentes automáticos?'},{label:'Baseline',text:'¿Hemos definido el comportamiento normal para usuarios, sistemas y automatizaciones?'},{label:'Playbook',text:'¿Qué hacemos exactamente cuando suena una alerta? ¿Está documentado y ensayado?'}]}]},
+  resp:{color:'var(--respond)',name:'Responder',icon:'⚡',desc:'Desarrollar e implementar actividades para <strong style="color:#e2e8f0">actuar ante un incidente detectado de forma coordinada</strong>. La velocidad y coordinación de la respuesta determinan si un incidente se convierte en una crisis. Responder al impacto visible siempre es más costoso que responder a la amenaza temprana.',cols:[{title:'Componentes clave',items:[{label:'Plan de respuesta',text:'Documento que define roles, pasos y tiempos de actuación ante distintos tipos de incidente. Debe existir antes del incidente.'},{label:'Comunicaciones',text:'Protocolo claro de a quién se notifica, cuándo y cómo — internamente, con reguladores y clientes.'},{label:'Análisis forense',text:'Entender qué pasó y cómo entró el atacante. Requiere evidencia intacta y capacidad técnica de investigación.'},{label:'Mitigación',text:'Contener el incidente: aislar sistemas, revocar accesos, pausar automatizaciones y agentes de IA afectados.'},{label:'Mejoras',text:'Incorporar lecciones aprendidas al plan de respuesta — para mejorar la capacidad, no para encontrar culpables.'}]},{title:'La trampa de la reactividad',items:[{label:'Sin plan = caos',text:'Bajo la presión de un incidente activo, la improvisación es el mayor enemigo. El plan debe existir y haberse ensayado.'},{label:'Escalada sin definir',text:'¿Cuándo se activa el comité de crisis? ¿Quién notifica a reguladores? Si no está claro, la decisión llega tarde.'},{label:'Kill switch de IA',text:'Un agente de IA comprometido debe poder detenerse en segundos. Sin ese mecanismo, el daño sigue escalando solo.'}]},{title:'Preguntas Inverfin',items:[{label:'Plan documentado',text:'¿Existe un Plan de Respuesta a Incidentes aprobado por dirección y conocido por los responsables?'},{label:'Notificación regulatoria',text:'¿Sabemos en qué plazos y ante qué organismos debemos notificar un incidente?'},{label:'Ensayos',text:'¿Hemos simulado algún incidente para probar el plan? ¿Cuándo fue el último ejercicio?'}]}]},
+  rec:{color:'var(--recover)',name:'Recuperar',icon:'🔄',desc:'Mantener planes de resiliencia y <strong style="color:#e2e8f0">restaurar los servicios afectados por un incidente</strong>. Recuperarse no es solo volver al estado anterior — es volver en mejores condiciones. La resiliencia se construye antes del golpe, no como reacción a él.',cols:[{title:'Componentes clave',items:[{label:'Plan de recuperación',text:'Procedimientos para restaurar sistemas y servicios. Incluye RTO (tiempo máximo de inactividad tolerable) y RPO (punto de restauración de datos).'},{label:'Mejoras post-incidente',text:'Revisión estructurada para identificar qué falló y por qué — buscando causas raíz, no personas culpables.'},{label:'Comunicación',text:'Transparencia con clientes, reguladores y partes interesadas sobre qué ocurrió y cómo se resolvió.'}]},{title:'Resiliencia vs. Resistencia',items:[{label:'Resistencia',text:'Intentar que nada malo suceda jamás. Limitada porque el riesgo cero no existe en ningún entorno real.'},{label:'Resiliencia',text:'Asumir que algo malo puede suceder y estar preparado para recuperarse rápido con el menor daño posible.'},{label:'IA y recuperación',text:'Si un agente de IA fue comprometido, la recuperación puede requerir auditoría de decisiones pasadas y reentrenamiento.'}]},{title:'Preguntas Inverfin',items:[{label:'Backups probados',text:'¿Los backups están documentados, son recientes, han sido probados y están aislados del sistema principal?'},{label:'Continuidad operativa',text:'¿Podríamos operar en modo degradado si un sistema crítico falla por un ataque o error de automatización?'},{label:'Post-mortem',text:'¿Tenemos un proceso formal de revisión después de cada incidente, por menor que sea?'}]}]}
+};
+
+let activePillar = null;
+function showPillar(id) {
+  const keys=['id','prot','det','resp','rec'];
+  document.querySelectorAll('.pillar-card-csf').forEach((c,i)=>c.classList.toggle('active',keys[i]===id));
+  if(activePillar===id){document.getElementById('pillar-detail').classList.remove('visible');activePillar=null;return;}
+  activePillar=id;
+  const d=PILLAR_DATA[id];
+  let html=`<div class="pd-header"><div class="pd-icon">${d.icon}</div><div><div class="pd-name" style="color:${d.color}">${d.name}</div><div class="pd-desc">${d.desc}</div></div></div><div class="pd-cols">`;
+  d.cols.forEach(col=>{
+    html+=`<div><div class="pd-col-title">${col.title}</div>`;
+    col.items.forEach(item=>{html+=`<div class="pd-item"><div class="pd-item-label" style="color:${d.color}">${item.label}</div>${item.text}</div>`;});
+    html+=`</div>`;
+  });
+  html+=`</div>`;
+  const panel=document.getElementById('pillar-detail');
+  panel.innerHTML=html; panel.classList.add('visible');
+  setTimeout(()=>panel.scrollIntoView({behavior:'smooth',block:'nearest'}),50);
+}
+
+// ═══ DASHBOARD ═══
+const PC={
+  'IDENTIFICAR':{color:'#818cf8',cls:'id',badge:'badge-id'},
+  'PROTEGER':   {color:'#34d399',cls:'prot',badge:'badge-prot'},
+  'DETECTAR':   {color:'#fbbf24',cls:'det',badge:'badge-det'},
+  'RESPONDER':  {color:'#f87171',cls:'resp',badge:'badge-resp'},
+  'RECUPERAR':  {color:'#60a5fa',cls:'rec',badge:'badge-rec'},
+};
+const PO=['IDENTIFICAR','PROTEGER','DETECTAR','RESPONDER','RECUPERAR'];
+
+function buildDashboard() {
+  const S={};
+  PO.forEach(p=>S[p]={total:0,si:0,no:0,withQ:0});
+  DATA.forEach(r=>{
+    const p=r.pilar.toUpperCase(); if(!S[p]) return;
+    S[p].total++;
+    if(r.pregunta) S[p].withQ++;
+    const rv=r.respuesta.toLowerCase().trim();
+    if(rv==='si'||rv==='sí') S[p].si++;
+    else if(rv==='no') S[p].no++;
+  });
+
+  const tSi=PO.reduce((a,p)=>a+S[p].si,0), tNo=PO.reduce((a,p)=>a+S[p].no,0);
+  const tQ=PO.reduce((a,p)=>a+S[p].withQ,0), gPct=tQ>0?Math.round((tSi/tQ)*100):0;
+
+  // KPIs
+  const kr=document.getElementById('kpiRow');
+  kr.innerHTML=`<div class="kpi-card" style="border-color:rgba(0,212,255,0.3)">
+    <div class="kpi-label">Cumplimiento Global</div>
+    <div class="kpi-value" style="color:var(--accent)">${gPct}%</div>
+    <div class="kpi-sub">${tSi} Sí de ${tQ} preguntas</div>
+    <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--accent);width:${gPct}%"></div>
+  </div>`;
+  PO.forEach(p=>{
+    const s=S[p],pct=s.withQ>0?Math.round((s.si/s.withQ)*100):0,m=PC[p];
+    kr.innerHTML+=`<div class="kpi-card ${m.cls}"><div class="kpi-label">${p.charAt(0)+p.slice(1).toLowerCase()}</div><div class="kpi-value">${pct}%</div><div class="kpi-sub">${s.si} Sí · ${s.no} No · ${s.total} items</div></div>`;
+  });
+
+  // Charts
+  const mk=(id,type,data,opts)=>{new Chart(document.getElementById(id).getContext('2d'),{type,data,options:opts});};
+
+  mk('chartPillar','bar',{
+    labels:PO.map(p=>p.charAt(0)+p.slice(1).toLowerCase()),
+    datasets:[{label:'% Cumplimiento',data:PO.map(p=>S[p].withQ>0?Math.round((S[p].si/S[p].withQ)*100):0),backgroundColor:PO.map(p=>PC[p].color+'cc'),borderColor:PO.map(p=>PC[p].color),borderWidth:1.5,borderRadius:5}]
+  },{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{max:100,grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#64748b',font:{family:'DM Mono',size:10},callback:v=>v+'%'}},y:{grid:{display:false},ticks:{color:'#94a3b8',font:{family:'DM Mono',size:10}}}}});
+
+  mk('chartDonut','doughnut',{
+    labels:['Sí','No','Sin resp.'],
+    datasets:[{data:[tSi,tNo,tQ-tSi-tNo],backgroundColor:['#10b981cc','#ef4444cc','#475569cc'],borderColor:['#10b981','#ef4444','#475569'],borderWidth:1.5}]
+  },{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'bottom',labels:{color:'#94a3b8',font:{family:'DM Mono',size:10},padding:12,boxWidth:12}}}});
+
+  mk('chartBar','bar',{
+    labels:PO.map(p=>p.charAt(0)+p.slice(1).toLowerCase()),
+    datasets:[{label:'Sí',data:PO.map(p=>S[p].si),backgroundColor:'#10b98180',borderColor:'#10b981',borderWidth:1.5,borderRadius:4},{label:'No',data:PO.map(p=>S[p].no),backgroundColor:'#ef444480',borderColor:'#ef4444',borderWidth:1.5,borderRadius:4}]
+  },{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{color:'#94a3b8',font:{family:'DM Mono',size:9},boxWidth:10,padding:8}}},scales:{x:{grid:{display:false},ticks:{color:'#94a3b8',font:{family:'DM Mono',size:9}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#64748b',font:{family:'DM Mono',size:9}}}}});
+
+  // Progress bars
+  const pb=document.getElementById('progressBars'); pb.innerHTML='';
+  PO.forEach(p=>{
+    const s=S[p],pct=s.withQ>0?Math.round((s.si/s.withQ)*100):0,m=PC[p];
+    pb.innerHTML+=`<div class="pillar-progress"><div class="pp-header"><div class="pp-name" style="color:${m.color}">${p.charAt(0)+p.slice(1).toLowerCase()}</div><div class="pp-pct">${pct}% · ${s.si}/${s.withQ} preguntas confirmadas</div></div><div class="pp-bar"><div class="pp-fill" style="width:${pct}%;background:${m.color}"></div></div></div>`;
+  });
+
+  // Table
+  let tHTML=`<table class="data-table"><thead><tr><th>Pilar</th><th>Componente</th><th>Pregunta para Inverfin</th><th>Respuesta</th><th>Acción Recomendada</th><th>Comentarios</th></tr></thead><tbody>`;
+  let prev='';
+  DATA.forEach(r=>{
+    if(!r.componente&&!r.pregunta) return;
+    const m=PC[r.pilar.toUpperCase()]||{badge:''};
+    const pc=r.pilar!==prev?`<span class="badge ${m.badge}">${r.pilar}</span>`:`<span style="color:var(--muted);font-size:0.6rem">↳</span>`;
+    if(r.pilar) prev=r.pilar;
+    const rv=r.respuesta.toLowerCase().trim();
+    let rc='resp-na',ri='—';
+    if(rv==='si'||rv==='sí'){rc='resp-si';ri='✓ Sí';}
+    else if(rv==='no'){rc='resp-no';ri='✗ No';}
+    else if(r.respuesta) ri=r.respuesta;
+    tHTML+=`<tr><td>${pc}</td><td style="color:var(--text);font-size:0.7rem">${r.componente||'—'}</td><td style="color:#cbd5e1;font-size:0.67rem;max-width:260px">${r.pregunta||r.accionInverfin||'—'}</td><td><span class="${rc}">${ri}</span></td><td style="color:var(--muted);font-size:0.66rem;max-width:200px">${r.accionInverfin||'—'}</td><td style="color:var(--muted);font-size:0.66rem">${r.comentarios||''}</td></tr>`;
+  });
+  tHTML+='</tbody></table>';
+  document.getElementById('tableWrap').innerHTML=tHTML;
+}
+
+buildDashboard();
+</script>
+</body>
+</html>
